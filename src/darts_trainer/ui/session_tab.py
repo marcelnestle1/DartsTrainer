@@ -452,7 +452,7 @@ class SessionTab(ttk.Frame):
         tile.grid(row=row, column=column, sticky="ew")
         ttk.Label(tile, text=title, style="CardMuted.TLabel").pack()
         font = ("TkDefaultFont", 15, "bold") if emphasize else ("TkDefaultFont", 12, "bold")
-        value_style = "CardAccent.TLabel" if emphasize else "Card.TLabel"
+        value_style = "CardAverage.TLabel" if emphasize else "Card.TLabel"
         ttk.Label(tile, textvariable=value_var, style=value_style, font=font).pack()
 
     def _set_entry_enabled(self, enabled: bool) -> None:

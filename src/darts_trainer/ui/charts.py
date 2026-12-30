@@ -20,7 +20,7 @@ from darts_trainer.stats.throw_analysis import (
     compute_spatial_stats,
     normal_pdf,
 )
-from darts_trainer.ui.theme import BG_CARD, BG_INPUT, BORDER, FG_MUTED, FG_PRIMARY
+from darts_trainer.ui.theme import BG_CARD, BG_INPUT, BORDER, FG_AVERAGE, FG_MUTED, FG_PRIMARY
 
 VISIT_HISTOGRAM_BINS: tuple[tuple[int, int, str], ...] = tuple(
     (b * 10, 180 if b == 17 else b * 10 + 9, f"{b * 10}–{180 if b == 17 else b * 10 + 9}")
@@ -406,7 +406,7 @@ class RecentVisitsPlot(ttk.Frame):
             avg_y,
             pad_left + plot_w,
             avg_y,
-            fill="#f59e0b",
+            fill=FG_AVERAGE,
             dash=(4, 3),
             width=1.5,
         )

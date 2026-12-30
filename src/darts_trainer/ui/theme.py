@@ -28,6 +28,7 @@ ACCENT_PRIMARY = "#2563eb"
 ACCENT_PRIMARY_HOVER = "#3b82f6"
 ACCENT_PRIMARY_PRESSED = "#1d4ed8"
 FG_ACCENT = "#60a5fa"
+FG_AVERAGE = "#e879f9"    # Purple-pink accent for averages
 FG_INFO = "#38bdf8"
 FG_ERROR = "#f87171"
 
@@ -122,6 +123,7 @@ def apply_dark_theme(root: tk.Tk) -> None:
     style.configure("Card.TLabel", background=BG_CARD, foreground=FG_PRIMARY)
     style.configure("CardMuted.TLabel", background=BG_CARD, foreground=FG_MUTED)
     style.configure("CardAccent.TLabel", background=BG_CARD, foreground=FG_ACCENT)
+    style.configure("CardAverage.TLabel", background=BG_CARD, foreground=FG_AVERAGE)
     style.configure("CardInfo.TLabel", background=BG_CARD, foreground=FG_INFO)
     style.configure("CardError.TLabel", background=BG_CARD, foreground=FG_ERROR)
 
