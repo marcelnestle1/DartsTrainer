@@ -16,7 +16,7 @@ from darts_trainer.models import (
     parse_individual_visit,
     parse_total_visit,
 )
-from darts_trainer.stats import StatsCalculator
+from darts_trainer.stats import StatsCalculator, evaluate_x01_session
 from darts_trainer.storage import SessionRepository
 from darts_trainer.ui.charts import RecentVisitsPlot, VisitScoreHistogram
 from darts_trainer.ui.keypad import DartKeypad
@@ -54,6 +54,7 @@ class SessionTab(ttk.Frame):
         self._on_session_saved = on_session_saved
         self._session_type = session_type.strip() or SESSION_TYPE_FREE
         self._session_title = session_title or self._session_type
+        self._is_x01 = self._session_type == SESSION_TYPE_X01
         self._mode_options = tuple(mode_options)
         initial_mode = default_mode
         if initial_mode is None and self._mode_options:
@@ -87,6 +88,11 @@ class SessionTab(ttk.Frame):
         self._average_3_var = tk.StringVar(value="0.00")
         self._highest_visit_var = tk.StringVar(value="0")
         self._total_score_var = tk.StringVar(value="0")
+        self._remaining_score_var = tk.StringVar(value=self._mode_var.get() or "301")
+        self._current_leg_title_var = tk.StringVar(value="Current Leg (Leg 1)")
+        self._session_darts_visits_var = tk.StringVar(value="0 (0)")
+        self._session_avg_3_var = tk.StringVar(value="0.00")
+        self._session_highest_visit_var = tk.StringVar(value="0")
         self._session_state_var = tk.StringVar(value="No session started yet.")
 
         self._build_layout()
@@ -147,6 +153,8 @@ class SessionTab(ttk.Frame):
                     width=8,
                 )
                 self._mode_combo.pack(side=tk.LEFT, padx=(0, 12))
+                if self._is_x01:
+                    self._mode_combo.bind("<<ComboboxSelected>>", self._on_mode_changed)
 
             for option in self._boolean_options:
                 ttk.Checkbutton(
@@ -249,17 +257,53 @@ class SessionTab(ttk.Frame):
         )
         self._undo_button.grid(row=0, column=1, sticky="e")
 
-        # 3. Bottom area: Live stats + charts on left, compact visits list on right
+        # 3. Bottom area: Live stats on left, narrower visits list on right
         bottom_frame = ttk.Frame(self)
         bottom_frame.grid(row=2, column=0, sticky="nsew")
-        bottom_frame.columnconfigure(0, weight=3)
-        bottom_frame.columnconfigure(1, weight=1)
+        bottom_frame.columnconfigure(0, weight=5)
+        bottom_frame.columnconfigure(1, weight=0)
         bottom_frame.rowconfigure(0, weight=1)
 
         stats_box = ttk.LabelFrame(
             bottom_frame, text="Live Session Stats", style="Card.TLabelframe", padding=8
         )
         stats_box.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+
+        if self._is_x01:
+            self._build_x01_stats_area(stats_box)
+        else:
+            self._build_free_stats_area(stats_box)
+
+        # Compact recorded visits list right beside the stats
+        list_box = ttk.LabelFrame(
+            bottom_frame, text="Recorded Visits", style="Card.TLabelframe", padding=6
+        )
+        list_box.grid(row=0, column=1, sticky="nsew")
+        list_box.columnconfigure(0, weight=1)
+        list_box.rowconfigure(0, weight=1)
+
+        columns = ("nr", "notation", "darts", "score")
+        self._visits_tree = ttk.Treeview(
+            list_box,
+            columns=columns,
+            show="headings",
+            selectmode="browse",
+        )
+        self._visits_tree.heading("nr", text="#")
+        self._visits_tree.heading("notation", text="Input")
+        self._visits_tree.heading("darts", text="D")
+        self._visits_tree.heading("score", text="Pts")
+        self._visits_tree.column("nr", width=28, anchor="center", stretch=False)
+        self._visits_tree.column("notation", width=92, anchor="center", stretch=False)
+        self._visits_tree.column("darts", width=26, anchor="center", stretch=False)
+        self._visits_tree.column("score", width=40, anchor="center", stretch=False)
+        self._visits_tree.grid(row=0, column=0, sticky="nsew")
+
+        scrollbar = ttk.Scrollbar(list_box, orient=tk.VERTICAL, command=self._visits_tree.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._visits_tree.configure(yscrollcommand=scrollbar.set)
+
+    def _build_free_stats_area(self, stats_box: ttk.LabelFrame) -> None:
         stats_box.columnconfigure(0, weight=1)
         stats_box.rowconfigure(1, weight=1)
 
@@ -286,34 +330,113 @@ class SessionTab(ttk.Frame):
         self._recent_plot = RecentVisitsPlot(charts_frame, height=195)
         self._recent_plot.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
 
-        # Compact recorded visits list right beside the stats
-        list_box = ttk.LabelFrame(
-            bottom_frame, text="Recorded Visits", style="Card.TLabelframe", padding=6
-        )
-        list_box.grid(row=0, column=1, sticky="nsew")
-        list_box.columnconfigure(0, weight=1)
-        list_box.rowconfigure(0, weight=1)
+    def _build_x01_stats_area(self, stats_box: ttk.LabelFrame) -> None:
+        stats_box.columnconfigure(0, weight=1)
+        stats_box.columnconfigure(2, weight=1)
+        stats_box.rowconfigure(0, weight=1)
 
-        columns = ("nr", "notation", "darts", "score")
-        self._visits_tree = ttk.Treeview(
-            list_box,
-            columns=columns,
+        # Left side: Current Leg (large remaining points + leg stats)
+        leg_frame = ttk.Frame(stats_box, style="Card.TFrame", padding=(8, 4))
+        leg_frame.grid(row=0, column=0, sticky="nsew")
+        leg_frame.columnconfigure(0, weight=1)
+        leg_frame.columnconfigure(1, weight=1)
+
+        ttk.Label(
+            leg_frame,
+            textvariable=self._current_leg_title_var,
+            style="CardMuted.TLabel",
+            font=("TkDefaultFont", 10, "bold"),
+        ).grid(row=0, column=0, columnspan=2, sticky="w")
+
+        ttk.Label(
+            leg_frame,
+            textvariable=self._remaining_score_var,
+            style="CardAccent.TLabel",
+            font=("TkDefaultFont", 48, "bold"),
+        ).grid(row=1, column=0, columnspan=2, pady=(8, 2))
+
+        ttk.Label(
+            leg_frame,
+            text="Remaining",
+            style="CardMuted.TLabel",
+            font=("TkDefaultFont", 11),
+        ).grid(row=2, column=0, columnspan=2, pady=(0, 12))
+
+        leg_stats = ttk.Frame(leg_frame, style="Card.TFrame")
+        leg_stats.grid(row=3, column=0, columnspan=2, sticky="ew")
+        for col in range(2):
+            leg_stats.columnconfigure(col, weight=1)
+
+        self._build_stat_tile(leg_stats, 0, "Darts (Visits)", self._darts_visits_var, row=0)
+        self._build_stat_tile(leg_stats, 1, "Highest Visit", self._highest_visit_var, row=0)
+        self._build_stat_tile(
+            leg_stats, 0, "1-Dart Avg", self._average_1_var, row=1, emphasize=True
+        )
+        self._build_stat_tile(
+            leg_stats, 1, "3-Dart Avg", self._average_3_var, row=1, emphasize=True
+        )
+
+        ttk.Separator(stats_box, orient=tk.VERTICAL).grid(
+            row=0, column=1, sticky="ns", padx=12
+        )
+
+        # Right side: Completed legs list + whole-session summary
+        session_legs_frame = ttk.Frame(stats_box, style="Card.TFrame", padding=(8, 4))
+        session_legs_frame.grid(row=0, column=2, sticky="nsew")
+        session_legs_frame.columnconfigure(0, weight=1)
+        session_legs_frame.rowconfigure(2, weight=1)
+
+        ttk.Label(
+            session_legs_frame,
+            text="All Legs Stats",
+            style="CardMuted.TLabel",
+            font=("TkDefaultFont", 10, "bold"),
+        ).grid(row=0, column=0, sticky="w", pady=(0, 4))
+
+        session_summary_frame = ttk.Frame(session_legs_frame, style="Card.TFrame")
+        session_summary_frame.grid(row=1, column=0, sticky="ew", pady=(0, 6))
+        for col in range(3):
+            session_summary_frame.columnconfigure(col, weight=1)
+
+        self._build_stat_tile(
+            session_summary_frame, 0, "Darts (Visits)", self._session_darts_visits_var
+        )
+        self._build_stat_tile(
+            session_summary_frame, 1, "3-Dart Avg", self._session_avg_3_var, emphasize=True
+        )
+        self._build_stat_tile(
+            session_summary_frame, 2, "Highest Visit", self._session_highest_visit_var
+        )
+
+        legs_list_frame = ttk.Frame(session_legs_frame, style="Card.TFrame")
+        legs_list_frame.grid(row=2, column=0, sticky="nsew")
+        legs_list_frame.columnconfigure(0, weight=1)
+        legs_list_frame.rowconfigure(0, weight=1)
+
+        self._legs_tree = ttk.Treeview(
+            legs_list_frame,
+            columns=("leg", "darts", "avg3", "high"),
             show="headings",
-            selectmode="browse",
+            selectmode="none",
         )
-        self._visits_tree.heading("nr", text="#")
-        self._visits_tree.heading("notation", text="Input")
-        self._visits_tree.heading("darts", text="D")
-        self._visits_tree.heading("score", text="Pts")
-        self._visits_tree.column("nr", width=36, anchor="center", stretch=False)
-        self._visits_tree.column("notation", width=130, anchor="center")
-        self._visits_tree.column("darts", width=34, anchor="center", stretch=False)
-        self._visits_tree.column("score", width=50, anchor="center", stretch=False)
-        self._visits_tree.grid(row=0, column=0, sticky="nsew")
+        self._legs_tree.heading("leg", text="Leg")
+        self._legs_tree.heading("darts", text="Darts (V)")
+        self._legs_tree.heading("avg3", text="3-Dart Avg")
+        self._legs_tree.heading("high", text="Highest")
+        self._legs_tree.column("leg", width=44, anchor="center", stretch=False)
+        self._legs_tree.column("darts", width=82, anchor="center")
+        self._legs_tree.column("avg3", width=82, anchor="center")
+        self._legs_tree.column("high", width=68, anchor="center")
+        self._legs_tree.grid(row=0, column=0, sticky="nsew")
 
-        scrollbar = ttk.Scrollbar(list_box, orient=tk.VERTICAL, command=self._visits_tree.yview)
-        scrollbar.grid(row=0, column=1, sticky="ns")
-        self._visits_tree.configure(yscrollcommand=scrollbar.set)
+        legs_scrollbar = ttk.Scrollbar(
+            legs_list_frame, orient=tk.VERTICAL, command=self._legs_tree.yview
+        )
+        legs_scrollbar.grid(row=0, column=1, sticky="ns")
+        self._legs_tree.configure(yscrollcommand=legs_scrollbar.set)
+
+        self._histogram = None
+        self._recent_plot = None
 
     @staticmethod
     def _build_stat_tile(
@@ -322,10 +445,11 @@ class SessionTab(ttk.Frame):
         title: str,
         value_var: tk.StringVar,
         *,
+        row: int = 0,
         emphasize: bool = False,
     ) -> None:
-        tile = ttk.Frame(parent, style="Card.TFrame", padding=(4, 2))
-        tile.grid(row=0, column=column, sticky="ew")
+        tile = ttk.Frame(parent, style="Card.TFrame", padding=(4, 4))
+        tile.grid(row=row, column=column, sticky="ew")
         ttk.Label(tile, text=title, style="CardMuted.TLabel").pack()
         font = ("TkDefaultFont", 15, "bold") if emphasize else ("TkDefaultFont", 12, "bold")
         value_style = "CardAccent.TLabel" if emphasize else "Card.TLabel"
@@ -548,28 +672,103 @@ class SessionTab(ttk.Frame):
         self._on_session_saved()
         return True
 
+    def _on_mode_changed(self, _event: tk.Event[tk.Misc] | None = None) -> None:
+        if self._session is None or not self._session.visits:
+            self._remaining_score_var.set(self._mode_var.get() or "301")
+
+    def _current_x01_start_score(self) -> int:
+        raw = self._mode_var.get().strip()
+        try:
+            return int(raw)
+        except ValueError:
+            return int(X01_DEFAULT_MODE)
+
+    def _current_x01_flags(self) -> tuple[bool, bool]:
+        double_in_var = self._boolean_vars.get("Double-In")
+        double_out_var = self._boolean_vars.get("Double-Out")
+        return (
+            bool(double_in_var.get()) if double_in_var is not None else False,
+            bool(double_out_var.get()) if double_out_var is not None else True,
+        )
+
     def _refresh_stats_and_table(self) -> None:
         visits = self._session.visits if self._session is not None else []
-        summary = self._calculator.summarize_visits(visits)
+        x01_state = None
+        if self._is_x01:
+            double_in, double_out = self._current_x01_flags()
+            x01_session = evaluate_x01_session(
+                visits,
+                start_score=self._current_x01_start_score(),
+                double_in=double_in,
+                double_out=double_out,
+            )
+            x01_state = x01_session.current_leg
+            self._current_leg_title_var.set(f"Current Leg (Leg {x01_session.current_leg_number})")
+            self._darts_visits_var.set(f"{x01_state.darts_thrown} ({x01_state.total_visits})")
+            self._average_1_var.set(f"{x01_state.average_per_dart:.2f}")
+            self._average_3_var.set(f"{x01_state.average_per_three_darts:.2f}")
+            self._highest_visit_var.set(str(x01_state.highest_visit))
+            self._total_score_var.set(str(x01_state.scored_points))
+            self._remaining_score_var.set(str(x01_state.remaining))
+            self._session_darts_visits_var.set(
+                f"{x01_session.total_darts_thrown} ({x01_session.total_visits})"
+            )
+            self._session_avg_3_var.set(f"{x01_session.average_per_three_darts:.2f}")
+            self._session_highest_visit_var.set(str(x01_session.highest_visit))
 
-        self._darts_visits_var.set(f"{summary.total_throws} ({summary.total_visits})")
-        self._average_1_var.set(f"{summary.average_per_dart:.2f}")
-        self._average_3_var.set(f"{summary.average_per_three_darts:.2f}")
-        self._highest_visit_var.set(str(summary.highest_visit))
-        self._total_score_var.set(str(summary.total_score))
+            for item in self._legs_tree.get_children():
+                self._legs_tree.delete(item)
+            last_leg_item = None
+            for leg_idx, leg in enumerate(x01_session.completed_legs, start=1):
+                last_leg_item = self._legs_tree.insert(
+                    "",
+                    tk.END,
+                    values=(
+                        leg_idx,
+                        f"{leg.darts_thrown} ({leg.total_visits})",
+                        f"{leg.average_per_three_darts:.2f}",
+                        leg.highest_visit,
+                    ),
+                )
+            if last_leg_item is not None:
+                self._legs_tree.see(last_leg_item)
+            visit_results = x01_session.visit_results
+        else:
+            visit_results = None
+            summary = self._calculator.summarize_visits(visits)
+            self._darts_visits_var.set(f"{summary.total_throws} ({summary.total_visits})")
+            self._average_1_var.set(f"{summary.average_per_dart:.2f}")
+            self._average_3_var.set(f"{summary.average_per_three_darts:.2f}")
+            self._highest_visit_var.set(str(summary.highest_visit))
+            self._total_score_var.set(str(summary.total_score))
 
-        self._histogram.update_data(visits)
-        self._recent_plot.update_data(visits, average_three_dart=summary.average_per_three_darts)
+            if self._histogram is not None:
+                self._histogram.update_data(visits)
+            if self._recent_plot is not None:
+                self._recent_plot.update_data(
+                    visits, average_three_dart=summary.average_per_three_darts
+                )
 
         for item in self._visits_tree.get_children():
             self._visits_tree.delete(item)
 
         last_item = None
         for idx, visit in enumerate(visits, start=1):
+            pts_display = str(visit.score)
+            if visit_results is not None and idx - 1 < len(visit_results):
+                result = visit_results[idx - 1]
+                if result.outcome == "bust":
+                    pts_display = "BUST"
+                elif result.outcome == "no_in":
+                    pts_display = "0*"
+                elif result.outcome == "checkout":
+                    pts_display = f"{result.effective_score}*"
+                else:
+                    pts_display = str(result.effective_score)
             last_item = self._visits_tree.insert(
                 "",
                 tk.END,
-                values=(idx, visit.notation, visit.darts_count, visit.score),
+                values=(idx, visit.notation, visit.darts_count, pts_display),
             )
         if last_item is not None:
             self._visits_tree.see(last_item)

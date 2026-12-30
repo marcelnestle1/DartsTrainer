@@ -9,7 +9,14 @@ from typing import Sequence
 
 from darts_trainer.models import Throw, Visit
 from darts_trainer.stats.throw_analysis import (
+    BOARD_SECTORS,
+    DOUBLE_INNER_RADIUS_MM,
+    DOUBLE_OUTER_RADIUS_MM,
+    INNER_BULL_RADIUS_MM,
+    OUTER_BULL_RADIUS_MM,
     SpatialStatsSummary,
+    TREBLE_INNER_RADIUS_MM,
+    TREBLE_OUTER_RADIUS_MM,
     compute_spatial_stats,
     normal_pdf,
 )
@@ -81,6 +88,64 @@ class VisitScoreHistogram(ttk.Frame):
                 self._hover_var.set(f"{label} Pkt: {count} {unit}")
                 return
         self._hover_var.set("")
+
+    @staticmethod
+    def _draw_subtle_dartboard(
+        canvas: tk.Canvas,
+        cx: float,
+        cy: float,
+        scale: float,
+    ) -> None:
+        """Draw low-contrast dartboard sectors and rings as a subtle background."""
+        # Convert mm radii to cm * scale
+        r_d_out = (DOUBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_d_in = (DOUBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_t_out = (TREBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_t_in = (TREBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_bull_out = (OUTER_BULL_RADIUS_MM / 10.0) * scale
+        r_bull_in = (INNER_BULL_RADIUS_MM / 10.0) * scale
+
+        wire_color = "#334155"
+        for idx, _sector in enumerate(BOARD_SECTORS):
+            start_deg = 81.0 - idx * 18.0
+            is_even = idx % 2 == 0
+            single_fill = "#182132" if is_even else "#1f2a3e"
+            ring_fill = "#2d1d22" if is_even else "#172b28"
+
+            # Double ring wedge
+            canvas.create_arc(
+                cx - r_d_out, cy - r_d_out, cx + r_d_out, cy + r_d_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Outer single wedge
+            canvas.create_arc(
+                cx - r_d_in, cy - r_d_in, cx + r_d_in, cy + r_d_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+            # Treble ring wedge
+            canvas.create_arc(
+                cx - r_t_out, cy - r_t_out, cx + r_t_out, cy + r_t_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Inner single wedge
+            canvas.create_arc(
+                cx - r_t_in, cy - r_t_in, cx + r_t_in, cy + r_t_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+
+        # Outer & inner bull
+        canvas.create_oval(
+            cx - r_bull_out, cy - r_bull_out, cx + r_bull_out, cy + r_bull_out,
+            fill="#172b28", outline=wire_color,
+        )
+        canvas.create_oval(
+            cx - r_bull_in, cy - r_bull_in, cx + r_bull_in, cy + r_bull_in,
+            fill="#2d1d22", outline=wire_color,
+        )
 
     def _redraw(self) -> None:
         canvas = self._canvas
@@ -230,6 +295,64 @@ class RecentVisitsPlot(ttk.Frame):
         self._avg_label_var.set(f"Ø 3-Dart: {average_three_dart:.1f}" if visits else "")
         self._redraw()
 
+    @staticmethod
+    def _draw_subtle_dartboard(
+        canvas: tk.Canvas,
+        cx: float,
+        cy: float,
+        scale: float,
+    ) -> None:
+        """Draw low-contrast dartboard sectors and rings as a subtle background."""
+        # Convert mm radii to cm * scale
+        r_d_out = (DOUBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_d_in = (DOUBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_t_out = (TREBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_t_in = (TREBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_bull_out = (OUTER_BULL_RADIUS_MM / 10.0) * scale
+        r_bull_in = (INNER_BULL_RADIUS_MM / 10.0) * scale
+
+        wire_color = "#334155"
+        for idx, _sector in enumerate(BOARD_SECTORS):
+            start_deg = 81.0 - idx * 18.0
+            is_even = idx % 2 == 0
+            single_fill = "#182132" if is_even else "#1f2a3e"
+            ring_fill = "#2d1d22" if is_even else "#172b28"
+
+            # Double ring wedge
+            canvas.create_arc(
+                cx - r_d_out, cy - r_d_out, cx + r_d_out, cy + r_d_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Outer single wedge
+            canvas.create_arc(
+                cx - r_d_in, cy - r_d_in, cx + r_d_in, cy + r_d_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+            # Treble ring wedge
+            canvas.create_arc(
+                cx - r_t_out, cy - r_t_out, cx + r_t_out, cy + r_t_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Inner single wedge
+            canvas.create_arc(
+                cx - r_t_in, cy - r_t_in, cx + r_t_in, cy + r_t_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+
+        # Outer & inner bull
+        canvas.create_oval(
+            cx - r_bull_out, cy - r_bull_out, cx + r_bull_out, cy + r_bull_out,
+            fill="#172b28", outline=wire_color,
+        )
+        canvas.create_oval(
+            cx - r_bull_in, cy - r_bull_in, cx + r_bull_in, cy + r_bull_in,
+            fill="#2d1d22", outline=wire_color,
+        )
+
     def _redraw(self) -> None:
         canvas = self._canvas
         canvas.delete("all")
@@ -372,6 +495,64 @@ class CombinedThrowDistributionPlot(ttk.Frame):
             self._info_var.set("")
         self._redraw()
 
+    @staticmethod
+    def _draw_subtle_dartboard(
+        canvas: tk.Canvas,
+        cx: float,
+        cy: float,
+        scale: float,
+    ) -> None:
+        """Draw low-contrast dartboard sectors and rings as a subtle background."""
+        # Convert mm radii to cm * scale
+        r_d_out = (DOUBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_d_in = (DOUBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_t_out = (TREBLE_OUTER_RADIUS_MM / 10.0) * scale
+        r_t_in = (TREBLE_INNER_RADIUS_MM / 10.0) * scale
+        r_bull_out = (OUTER_BULL_RADIUS_MM / 10.0) * scale
+        r_bull_in = (INNER_BULL_RADIUS_MM / 10.0) * scale
+
+        wire_color = "#334155"
+        for idx, _sector in enumerate(BOARD_SECTORS):
+            start_deg = 81.0 - idx * 18.0
+            is_even = idx % 2 == 0
+            single_fill = "#182132" if is_even else "#1f2a3e"
+            ring_fill = "#2d1d22" if is_even else "#172b28"
+
+            # Double ring wedge
+            canvas.create_arc(
+                cx - r_d_out, cy - r_d_out, cx + r_d_out, cy + r_d_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Outer single wedge
+            canvas.create_arc(
+                cx - r_d_in, cy - r_d_in, cx + r_d_in, cy + r_d_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+            # Treble ring wedge
+            canvas.create_arc(
+                cx - r_t_out, cy - r_t_out, cx + r_t_out, cy + r_t_out,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=ring_fill, outline=wire_color,
+            )
+            # Inner single wedge
+            canvas.create_arc(
+                cx - r_t_in, cy - r_t_in, cx + r_t_in, cy + r_t_in,
+                start=start_deg, extent=18.0, style=tk.PIESLICE,
+                fill=single_fill, outline=wire_color,
+            )
+
+        # Outer & inner bull
+        canvas.create_oval(
+            cx - r_bull_out, cy - r_bull_out, cx + r_bull_out, cy + r_bull_out,
+            fill="#172b28", outline=wire_color,
+        )
+        canvas.create_oval(
+            cx - r_bull_in, cy - r_bull_in, cx + r_bull_in, cy + r_bull_in,
+            fill="#2d1d22", outline=wire_color,
+        )
+
     def _redraw(self) -> None:
         canvas = self._canvas
         canvas.delete("all")
@@ -424,6 +605,9 @@ class CombinedThrowDistributionPlot(ttk.Frame):
                 dash=dash_pat,
             )
 
+        # Subtle, semi-transparent dartboard overlay behind hits and ellipses
+        self._draw_subtle_dartboard(canvas, cx, cy, scale)
+
         # Axis ticks on scatter plot
         for cm_val in (-20, -10, 0, 10, 20):
             tx = cx + cm_val * scale
@@ -442,13 +626,25 @@ class CombinedThrowDistributionPlot(ttk.Frame):
         right_x1 = right_x0 + marginal_depth
         canvas.create_line(right_x0, scatter_y0, right_x0, scatter_y1, fill="#475569")
 
-        # 3. Legend in top-right corner
+        # 3. Legend in top-right corner (slightly larger with short explanations)
         leg_x = right_x0 + 4
-        leg_y = top_y0 + 4
-        canvas.create_text(leg_x, leg_y, anchor="nw", text="● Hit", fill="#60a5fa", font=("TkDefaultFont", 7))
-        canvas.create_text(leg_x, leg_y + 12, anchor="nw", text="+ μ (Mean)", fill="#f87171", font=("TkDefaultFont", 7))
-        canvas.create_text(leg_x, leg_y + 24, anchor="nw", text="╌ 1σ Ellipse", fill="#f87171", font=("TkDefaultFont", 7))
-        canvas.create_text(leg_x, leg_y + 36, anchor="nw", text="⋯ 2σ Ellipse", fill="#fb923c", font=("TkDefaultFont", 7))
+        leg_y = top_y0 + 2
+        leg_font = ("TkDefaultFont", 8)
+        canvas.create_text(
+            leg_x, leg_y, anchor="nw", text="● Hit (latest: yellow)", fill="#60a5fa", font=leg_font
+        )
+        canvas.create_text(
+            leg_x, leg_y + 15, anchor="nw", text="+ μ (Mean / center)", fill="#f87171", font=leg_font
+        )
+        canvas.create_text(
+            leg_x, leg_y + 30, anchor="nw", text="╌ 1σ (~68% of hits)", fill="#f87171", font=leg_font
+        )
+        canvas.create_text(
+            leg_x, leg_y + 45, anchor="nw", text="⋯ 2σ (~95% of hits)", fill="#fb923c", font=leg_font
+        )
+        canvas.create_text(
+            leg_x, leg_y + 60, anchor="nw", text="+ Target", fill="#f59e0b", font=leg_font
+        )
 
         # Target marker
         target_cm: tuple[float, float] | None = None
