@@ -35,7 +35,7 @@ class MainWindow(ttk.Frame):
         self._repository = repository
         self._calculator = calculator
 
-        self._status_var = tk.StringVar(value="Bereit – starte eine neue Session.")
+        self._status_var = tk.StringVar(value="Ready – start a new session.")
         self._configure_window()
         self._configure_style()
         self._build_layout()
@@ -99,13 +99,13 @@ class MainWindow(ttk.Frame):
             on_session_saved=self.history_tab.refresh,
         )
 
-        self._notebook.add(self.session_tab, text="Freies Training")
-        self._notebook.add(self.x01_tab, text="X01 Training")
-        self._notebook.add(self.throw_analysis_tab, text="Wurf Analyse")
-        self._notebook.add(self.history_tab, text="Verlauf")
+        self._notebook.add(self.session_tab, text="Free Practice")
+        self._notebook.add(self.x01_tab, text="X01 Practice")
+        self._notebook.add(self.throw_analysis_tab, text="Throw Analysis")
+        self._notebook.add(self.history_tab, text="History")
         self._notebook.add(
-            self._build_placeholder_tab(self._notebook, "Erweiterte Statistiken"),
-            text="Statistiken",
+            self._build_placeholder_tab(self._notebook, "Advanced Statistics"),
+            text="Statistics",
         )
 
         status_bar = ttk.Label(
@@ -128,7 +128,7 @@ class MainWindow(ttk.Frame):
         frame.rowconfigure(0, weight=1)
         ttk.Label(
             frame,
-            text=f"{title}\n(Platzhalter für spätere Auswertungen)",
+            text=f"{title}\n(Placeholder for future analytics)",
             style="Muted.TLabel",
             justify=tk.CENTER,
         ).grid(row=0, column=0)

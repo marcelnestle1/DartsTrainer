@@ -57,7 +57,7 @@ class DartKeypad(ttk.Frame):
             self._buttons.append(btn)
 
     def _build_special_group(self, *, column: int) -> None:
-        group = ttk.LabelFrame(self, text="Bull / Spezial", style="Card.TLabelframe", padding=4)
+        group = ttk.LabelFrame(self, text="Bull / Special", style="Card.TLabelframe", padding=4)
         group.grid(row=0, column=column, sticky="ns")
         group.columnconfigure(0, weight=1)
 
@@ -79,7 +79,7 @@ class DartKeypad(ttk.Frame):
 
         back_btn = ttk.Button(
             group,
-            text="⌫ Letzter Dart",
+            text="⌫ Last Dart",
             width=13,
             style="Danger.TButton",
             command=self._on_backspace,

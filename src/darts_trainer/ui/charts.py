@@ -44,7 +44,7 @@ class VisitScoreHistogram(ttk.Frame):
         header.grid(row=0, column=0, sticky="ew", pady=(0, 2))
         ttk.Label(
             header,
-            text="Aufnahmen-Histogramm (3-Dart-Punktzahl 0–180)",
+            text="Visit Score Histogram (3-Dart Score 0–180)",
             style="Card.TLabel",
             font=("TkDefaultFont", 9, "bold"),
         ).pack(side=tk.LEFT)
@@ -77,7 +77,7 @@ class VisitScoreHistogram(ttk.Frame):
     def _on_motion(self, event: tk.Event[tk.Misc]) -> None:
         for x0, x1, label, count in self._bar_regions:
             if x0 <= event.x <= x1:
-                unit = "Aufnahme" if count == 1 else "Aufnahmen"
+                unit = "visit" if count == 1 else "visits"
                 self._hover_var.set(f"{label} Pkt: {count} {unit}")
                 return
         self._hover_var.set("")
@@ -121,9 +121,9 @@ class VisitScoreHistogram(ttk.Frame):
         total_three_dart_visits = sum(self._bin_counts)
         if total_three_dart_visits == 0:
             msg = (
-                "Noch keine vollständige 3-Dart-Aufnahme erfasst."
+                "No complete 3-dart visit recorded yet."
                 if self._has_any_visits
-                else "Noch keine Aufnahmen erfasst."
+                else "No visits recorded yet."
             )
             canvas.create_text(
                 x_origin + plot_w / 2,
@@ -196,7 +196,7 @@ class RecentVisitsPlot(ttk.Frame):
         header.grid(row=0, column=0, sticky="ew", pady=(0, 2))
         ttk.Label(
             header,
-            text="Letzte 10 Aufnahmen (Punktzahl)",
+            text="Last 10 Visits (Score)",
             style="Card.TLabel",
             font=("TkDefaultFont", 9, "bold"),
         ).pack(side=tk.LEFT)
@@ -269,7 +269,7 @@ class RecentVisitsPlot(ttk.Frame):
             canvas.create_text(
                 x_origin + plot_w / 2,
                 pad_top + plot_h / 2,
-                text="Noch keine Aufnahmen erfasst.",
+                text="No visits recorded yet.",
                 fill="#64748b",
                 font=("TkDefaultFont", 9),
             )
@@ -333,7 +333,7 @@ class CombinedThrowDistributionPlot(ttk.Frame):
         header.grid(row=0, column=0, sticky="ew", pady=(0, 2))
         ttk.Label(
             header,
-            text="Treffergrafik & X/Y-Wahrscheinlichkeitsverteilung (in cm)",
+            text="Hit Scatter & X/Y Probability Distribution (in cm)",
             style="Card.TLabel",
             font=("TkDefaultFont", 9, "bold"),
         ).pack(side=tk.LEFT)
@@ -445,8 +445,8 @@ class CombinedThrowDistributionPlot(ttk.Frame):
         # 3. Legend in top-right corner
         leg_x = right_x0 + 4
         leg_y = top_y0 + 4
-        canvas.create_text(leg_x, leg_y, anchor="nw", text="● Treffer", fill="#60a5fa", font=("TkDefaultFont", 7))
-        canvas.create_text(leg_x, leg_y + 12, anchor="nw", text="+ μ (Mittel)", fill="#f87171", font=("TkDefaultFont", 7))
+        canvas.create_text(leg_x, leg_y, anchor="nw", text="● Hit", fill="#60a5fa", font=("TkDefaultFont", 7))
+        canvas.create_text(leg_x, leg_y + 12, anchor="nw", text="+ μ (Mean)", fill="#f87171", font=("TkDefaultFont", 7))
         canvas.create_text(leg_x, leg_y + 24, anchor="nw", text="╌ 1σ Ellipse", fill="#f87171", font=("TkDefaultFont", 7))
         canvas.create_text(leg_x, leg_y + 36, anchor="nw", text="⋯ 2σ Ellipse", fill="#fb923c", font=("TkDefaultFont", 7))
 
@@ -463,7 +463,7 @@ class CombinedThrowDistributionPlot(ttk.Frame):
             canvas.create_text(
                 cx,
                 cy,
-                text="Klicke auf die Dartscheibe,\num Treffer zu erfassen.",
+                text="Click on the dartboard\nto record hits.",
                 fill="#64748b",
                 justify=tk.CENTER,
             )

@@ -18,7 +18,7 @@ from darts_trainer.storage import SessionRepository
 from darts_trainer.ui.charts import CombinedThrowDistributionPlot
 from darts_trainer.ui.dartboard import DartboardCanvas
 
-SESSION_TYPE_THROW_ANALYSIS = "Wurf Analyse"
+SESSION_TYPE_THROW_ANALYSIS = "Throw Analysis"
 
 
 class ThrowAnalysisTab(ttk.Frame):
@@ -40,10 +40,10 @@ class ThrowAnalysisTab(ttk.Frame):
         self._session: Session | None = None
         self._dirty = False
 
-        self._session_name_var = tk.StringVar(value="Wurf Analyse")
+        self._session_name_var = tk.StringVar(value="Throw Analysis")
         self._session_date_var = tk.StringVar(value=date.today().strftime("%d.%m.%Y"))
         self._target_var = tk.StringVar(value=TARGET_OPTIONS[0])
-        self._session_state_var = tk.StringVar(value="Noch keine Session gestartet.")
+        self._session_state_var = tk.StringVar(value="No session started yet.")
         self._hover_var = tk.StringVar(value="")
 
         # Live stat variables
@@ -67,7 +67,7 @@ class ThrowAnalysisTab(ttk.Frame):
 
         # 1. Top Session controls
         session_box = ttk.LabelFrame(
-            self, text="Wurf Analyse – Session", style="Card.TLabelframe", padding=8
+            self, text="Throw Analysis – Session", style="Card.TLabelframe", padding=8
         )
         session_box.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         session_box.columnconfigure(1, weight=1)
@@ -78,7 +78,7 @@ class ThrowAnalysisTab(ttk.Frame):
         self._name_entry = ttk.Entry(session_box, textvariable=self._session_name_var)
         self._name_entry.grid(row=0, column=1, sticky="ew", padx=(0, 12))
 
-        ttk.Label(session_box, text="Datum (TT.MM.JJJJ):", style="Card.TLabel").grid(
+        ttk.Label(session_box, text="Date (DD.MM.YYYY):", style="Card.TLabel").grid(
             row=0, column=2, sticky="w", padx=(0, 6)
         )
         self._date_entry = ttk.Entry(session_box, textvariable=self._session_date_var, width=12)
@@ -86,7 +86,7 @@ class ThrowAnalysisTab(ttk.Frame):
 
         self._start_button = ttk.Button(
             session_box,
-            text="Session starten",
+            text="Start Session",
             style="Primary.TButton",
             command=self.start_session,
         )
@@ -94,7 +94,7 @@ class ThrowAnalysisTab(ttk.Frame):
 
         self._save_button = ttk.Button(
             session_box,
-            text="Session speichern",
+            text="Save Session",
             command=self.save_session,
         )
         self._save_button.grid(row=0, column=5)
@@ -103,7 +103,7 @@ class ThrowAnalysisTab(ttk.Frame):
         controls_row.grid(row=1, column=0, columnspan=6, sticky="ew", pady=(6, 0))
         controls_row.columnconfigure(4, weight=1)
 
-        ttk.Label(controls_row, text="Ziel-Feld:", style="Card.TLabel").grid(
+        ttk.Label(controls_row, text="Target:", style="Card.TLabel").grid(
             row=0, column=0, sticky="w", padx=(0, 6)
         )
         self._target_combo = ttk.Combobox(
@@ -118,7 +118,7 @@ class ThrowAnalysisTab(ttk.Frame):
 
         self._undo_button = ttk.Button(
             controls_row,
-            text="Letzten Wurf rückgängig",
+            text="Undo Last Throw",
             style="Danger.TButton",
             command=self.undo_last_throw,
         )
@@ -145,7 +145,7 @@ class ThrowAnalysisTab(ttk.Frame):
 
         board_box = ttk.LabelFrame(
             main_pane,
-            text="Dartscheibe (Maßstab WDF/PDC – Klick für Treffer)",
+            text="Dartboard (WDF/PDC Scale – Click to Record Hit)",
             style="Card.TLabelframe",
             padding=8,
         )
@@ -167,18 +167,18 @@ class ThrowAnalysisTab(ttk.Frame):
 
         # Stats Box
         stats_box = ttk.LabelFrame(
-            right_panel, text="Laufende Statistiken", style="Card.TLabelframe", padding=8
+            right_panel, text="Running Statistics", style="Card.TLabelframe", padding=8
         )
         stats_box.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         for col in (1, 3):
             stats_box.columnconfigure(col, weight=1)
 
         stat_rows = [
-            ("Darts / Punkte:", self._darts_score_var, "Treffer (S/D/T/B/M):", self._hit_breakdown_var),
-            ("1-Dart-Average:", self._avg1_var, "3-Dart-Average:", self._avg3_var),
-            ("Schwerpunkt (x, y):", self._centroid_var, "Mittl. Streuung:", self._radial_spread_var),
-            ("Varianz X / Y:", self._variance_xy_var, "Gesamtvarianz:", self._variance_total_var),
-            ("Std.-Abw. (σx, σy):", self._std_xy_var, "Ziel-Abweichung:", self._target_error_var),
+            ("Darts / Score:", self._darts_score_var, "Hits (S/D/T/B/M):", self._hit_breakdown_var),
+            ("1-Dart Average:", self._avg1_var, "3-Dart Average:", self._avg3_var),
+            ("Centroid (x, y):", self._centroid_var, "Mean Spread:", self._radial_spread_var),
+            ("Variance X / Y:", self._variance_xy_var, "Total Variance:", self._variance_total_var),
+            ("Std. Dev. (σx, σy):", self._std_xy_var, "Target Error:", self._target_error_var),
         ]
         for row_idx, (lbl1, var1, lbl2, var2) in enumerate(stat_rows):
             ttk.Label(stats_box, text=lbl1, style="CardMuted.TLabel").grid(
@@ -197,7 +197,7 @@ class ThrowAnalysisTab(ttk.Frame):
         # Combined Hit Scatter + X/Y Probability Distributions
         plot_box = ttk.LabelFrame(
             right_panel,
-            text="Trefferverteilung & Wahrscheinlichkeitsdichte",
+            text="Hit Distribution & Probability Density",
             style="Card.TLabelframe",
             padding=8,
         )
@@ -215,24 +215,24 @@ class ThrowAnalysisTab(ttk.Frame):
         self._undo_button.configure(state=state)
 
     def start_session(self) -> None:
-        """Start a new Wurf Analyse session."""
+        """Start a new Throw Analysis session."""
         if self._session is not None and self._dirty:
             proceed = messagebox.askyesno(
-                "Ungespeicherte Session",
-                "Die aktuelle Wurf-Analyse-Session enthält ungespeicherte Würfe. Verwerfen und neue Session starten?",
+                "Unsaved Session",
+                "The current Throw Analysis session contains unsaved throws. Discard and start a new session?",
             )
             if not proceed:
                 return
 
         name = self._session_name_var.get().strip()
         if not name:
-            messagebox.showwarning("Session-Name fehlt", "Bitte einen Session-Namen eingeben.")
+            messagebox.showwarning("Session Name Missing", "Please enter a session name.")
             return
 
         try:
             iso_date = parse_date_to_iso(self._session_date_var.get())
         except ValueError as exc:
-            messagebox.showwarning("Ungültiges Datum", str(exc))
+            messagebox.showwarning("Invalid Date", str(exc))
             return
 
         self._session_date_var.set(format_date_de(iso_date))
@@ -246,23 +246,23 @@ class ThrowAnalysisTab(ttk.Frame):
         self._dirty = False
         self._set_entry_enabled(True)
         self._session_state_var.set(
-            f"Aktive Session: {name} ({format_date_de(iso_date)} {session_time})"
+            f"Active Session: {name} ({format_date_de(iso_date)} {session_time})"
         )
-        self._on_status(f"Neue Wurf-Analyse-Session '{name}' gestartet.")
+        self._on_status(f"New Throw Analysis session '{name}' started.")
         self._refresh_views()
 
     def save_session(self) -> None:
-        """Persist the active Wurf Analyse session to SQLite."""
+        """Persist the active Throw Analysis session to SQLite."""
         if self._session is None:
             return
         name = self._session_name_var.get().strip()
         if not name:
-            messagebox.showwarning("Session-Name fehlt", "Bitte einen Session-Namen eingeben.")
+            messagebox.showwarning("Session Name Missing", "Please enter a session name.")
             return
         try:
             iso_date = parse_date_to_iso(self._session_date_var.get())
         except ValueError as exc:
-            messagebox.showwarning("Ungültiges Datum", str(exc))
+            messagebox.showwarning("Invalid Date", str(exc))
             return
 
         self._session.name = name
@@ -274,9 +274,9 @@ class ThrowAnalysisTab(ttk.Frame):
         self._dirty = False
         self._on_session_saved()
         self._session_state_var.set(
-            f"Gespeichert: {saved.name} ({format_date_de(saved.session_date)}, ID {saved.id})"
+            f"Saved: {saved.name} ({format_date_de(saved.session_date)}, ID {saved.id})"
         )
-        self._on_status(f"Wurf-Analyse-Session '{saved.name}' gespeichert.")
+        self._on_status(f"Throw Analysis session '{saved.name}' saved.")
 
     def _on_board_click(self, x_mm: float, y_mm: float) -> None:
         if self._session is None:
@@ -291,14 +291,14 @@ class ThrowAnalysisTab(ttk.Frame):
 
         self._dirty = True
         self._on_status(
-            f"Wurf erfasst: {throw.notation} ({throw.score} Pkt) bei ({x_mm / 10.0:+.1f}, {y_mm / 10.0:+.1f}) cm"
+            f"Throw recorded: {throw.notation} ({throw.score} pts) at ({x_mm / 10.0:+.1f}, {y_mm / 10.0:+.1f}) cm"
         )
         self._refresh_views()
 
     def undo_last_throw(self) -> None:
         """Remove the most recently recorded throw from the active session."""
         if self._session is None or not self._session.visits:
-            self._on_status("Kein Wurf zum Rückgängigmachen vorhanden.")
+            self._on_status("No throw available to undo.")
             return
 
         last_visit = self._session.pop_visit()
@@ -306,7 +306,7 @@ class ThrowAnalysisTab(ttk.Frame):
         if last_visit.darts_count > 1:
             self._session.add_visit(Visit.from_throws(last_visit.throws[:-1]))
         self._dirty = True
-        self._on_status("Letzter Wurf entfernt.")
+        self._on_status("Last throw removed.")
         self._refresh_views()
 
     def _refresh_views(self) -> None:

@@ -38,17 +38,17 @@ class HistoryTab(ttk.Frame):
 
         toolbar = ttk.Frame(self)
         toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        ttk.Button(toolbar, text="Aktualisieren", command=self.refresh).pack(side=tk.LEFT)
+        ttk.Button(toolbar, text="Refresh", command=self.refresh).pack(side=tk.LEFT)
         ttk.Button(
             toolbar,
-            text="Ausgewählte Session löschen",
+            text="Delete Selected Session",
             style="Danger.TButton",
             command=self.delete_selected,
         ).pack(side=tk.LEFT, padx=(8, 0))
 
         # Sessions table
         sessions_frame = ttk.LabelFrame(
-            self, text="Gespeicherte Sessions", style="Card.TLabelframe", padding=8
+            self, text="Saved Sessions", style="Card.TLabelframe", padding=8
         )
         sessions_frame.grid(row=1, column=0, sticky="nsew", pady=(0, 10))
         sessions_frame.columnconfigure(0, weight=1)
@@ -60,14 +60,14 @@ class HistoryTab(ttk.Frame):
             show="headings",
             selectmode="browse",
         )
-        self._sessions_tree.heading("date", text="Datum")
-        self._sessions_tree.heading("time", text="Uhrzeit")
-        self._sessions_tree.heading("type", text="Typ")
+        self._sessions_tree.heading("date", text="Date")
+        self._sessions_tree.heading("time", text="Time")
+        self._sessions_tree.heading("type", text="Type")
         self._sessions_tree.heading("name", text="Name")
-        self._sessions_tree.heading("darts", text="Darts (Aufn.)")
-        self._sessions_tree.heading("total", text="Gesamt")
-        self._sessions_tree.heading("avg1", text="1-Dart-Avg")
-        self._sessions_tree.heading("avg3", text="3-Dart-Avg")
+        self._sessions_tree.heading("darts", text="Darts (Visits)")
+        self._sessions_tree.heading("total", text="Total")
+        self._sessions_tree.heading("avg1", text="1-Dart Avg")
+        self._sessions_tree.heading("avg3", text="3-Dart Avg")
 
         self._sessions_tree.column("date", width=95, anchor="center", stretch=False)
         self._sessions_tree.column("time", width=80, anchor="center", stretch=False)
@@ -90,7 +90,7 @@ class HistoryTab(ttk.Frame):
 
         # Visit details for selected session
         details_frame = ttk.LabelFrame(
-            self, text="Aufnahmen der ausgewählten Session", style="Card.TLabelframe", padding=8
+            self, text="Visits of Selected Session", style="Card.TLabelframe", padding=8
         )
         details_frame.grid(row=2, column=0, sticky="nsew")
         details_frame.columnconfigure(0, weight=1)
@@ -103,9 +103,9 @@ class HistoryTab(ttk.Frame):
             selectmode="none",
         )
         self._details_tree.heading("nr", text="#")
-        self._details_tree.heading("notation", text="Eingabe")
+        self._details_tree.heading("notation", text="Input")
         self._details_tree.heading("darts", text="Darts")
-        self._details_tree.heading("score", text="Punkte")
+        self._details_tree.heading("score", text="Points")
         self._details_tree.column("nr", width=60, anchor="center", stretch=False)
         self._details_tree.column("notation", width=240, anchor="center")
         self._details_tree.column("darts", width=80, anchor="center", stretch=False)
@@ -157,8 +157,8 @@ class HistoryTab(ttk.Frame):
 
         date_de = format_date_de(session.session_date)
         confirmed = messagebox.askyesno(
-            "Session löschen",
-            f"Session '{session.name}' ({date_de}, {session.session_time}) wirklich löschen?",
+            "Delete Session",
+            f"Really delete session '{session.name}' ({date_de}, {session.session_time})?",
             parent=self,
         )
         if not confirmed:
@@ -166,7 +166,7 @@ class HistoryTab(ttk.Frame):
 
         self._repository.delete_session(session.id)
         self.refresh()
-        self._on_status(f"Session '{session.name}' gelöscht.")
+        self._on_status(f"Session '{session.name}' deleted.")
 
     def _on_select(self) -> None:
         selected = self._sessions_tree.selection()

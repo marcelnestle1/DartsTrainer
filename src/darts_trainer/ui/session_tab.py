@@ -21,8 +21,8 @@ from darts_trainer.storage import SessionRepository
 from darts_trainer.ui.charts import RecentVisitsPlot, VisitScoreHistogram
 from darts_trainer.ui.keypad import DartKeypad
 
-SESSION_TYPE_FREE = "Freies Training"
-SESSION_TYPE_X01 = "X01 Training"
+SESSION_TYPE_FREE = "Free Practice"
+SESSION_TYPE_X01 = "X01 Practice"
 X01_MODE_OPTIONS = ("101", "201", "301", "501")
 X01_DEFAULT_MODE = "301"
 X01_CHECKBOX_OPTIONS = ("Double-In", "Double-Out")
@@ -59,14 +59,14 @@ class SessionTab(ttk.Frame):
         if initial_mode is None and self._mode_options:
             initial_mode = self._mode_options[0]
         if self._mode_options and initial_mode not in self._mode_options:
-            raise ValueError(f"Ungültiger Standardmodus: {initial_mode}")
+            raise ValueError(f"Invalid default mode: {initial_mode}")
         self._mode_var = tk.StringVar(value=initial_mode or "")
 
         self._boolean_options = tuple(boolean_options)
         checked_set = set(checked_boolean_options)
         unknown_checks = checked_set - set(self._boolean_options)
         if unknown_checks:
-            raise ValueError(f"Ungültige Standard-Häkchen: {', '.join(sorted(unknown_checks))}")
+            raise ValueError(f"Invalid default checkboxes: {', '.join(sorted(unknown_checks))}")
         self._boolean_vars = {
             option: tk.BooleanVar(value=option in checked_set)
             for option in self._boolean_options
@@ -87,7 +87,7 @@ class SessionTab(ttk.Frame):
         self._average_3_var = tk.StringVar(value="0.00")
         self._highest_visit_var = tk.StringVar(value="0")
         self._total_score_var = tk.StringVar(value="0")
-        self._session_state_var = tk.StringVar(value="Noch keine Session gestartet.")
+        self._session_state_var = tk.StringVar(value="No session started yet.")
 
         self._build_layout()
         self._set_entry_enabled(False)
@@ -109,7 +109,7 @@ class SessionTab(ttk.Frame):
         self._name_entry = ttk.Entry(session_box, textvariable=self._session_name_var)
         self._name_entry.grid(row=0, column=1, sticky="ew", padx=(0, 12))
 
-        ttk.Label(session_box, text="Datum (TT.MM.JJJJ):", style="Card.TLabel").grid(
+        ttk.Label(session_box, text="Date (DD.MM.YYYY):", style="Card.TLabel").grid(
             row=0, column=2, sticky="w", padx=(0, 6)
         )
         self._date_entry = ttk.Entry(session_box, textvariable=self._session_date_var, width=12)
@@ -117,7 +117,7 @@ class SessionTab(ttk.Frame):
 
         self._start_button = ttk.Button(
             session_box,
-            text="Session starten",
+            text="Start Session",
             style="Primary.TButton",
             command=self.start_session,
         )
@@ -125,7 +125,7 @@ class SessionTab(ttk.Frame):
 
         self._save_button = ttk.Button(
             session_box,
-            text="Session speichern",
+            text="Save Session",
             command=self.save_session,
         )
         self._save_button.grid(row=0, column=5)
@@ -136,7 +136,7 @@ class SessionTab(ttk.Frame):
             options_frame.grid(row=1, column=0, columnspan=6, sticky="w", pady=(6, 0))
 
             if self._mode_options:
-                ttk.Label(options_frame, text="Modus:", style="Card.TLabel").pack(
+                ttk.Label(options_frame, text="Mode:", style="Card.TLabel").pack(
                     side=tk.LEFT, padx=(0, 6)
                 )
                 self._mode_combo = ttk.Combobox(
@@ -170,7 +170,7 @@ class SessionTab(ttk.Frame):
 
         # 2. Side-by-side visit entry + Dart keypad
         input_box = ttk.LabelFrame(
-            self, text="Aufnahme eingeben", style="Card.TLabelframe", padding=8
+            self, text="Enter Visit", style="Card.TLabelframe", padding=8
         )
         input_box.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         input_box.columnconfigure(0, weight=3)
@@ -182,7 +182,7 @@ class SessionTab(ttk.Frame):
 
         ttk.Label(
             darts_panel,
-            text="Einzeldarts (Komma/Leerzeichen z.B. 20, d20, t20 oder 20 d20 t20 oder Tastenfeld)",
+            text="Individual darts (comma/space e.g. 20, d20, t20 or 20 d20 t20 or keypad)",
             style="CardMuted.TLabel",
         ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 3))
 
@@ -192,7 +192,7 @@ class SessionTab(ttk.Frame):
 
         self._add_darts_button = ttk.Button(
             darts_panel,
-            text="Hinzufügen",
+            text="Add",
             style="Primary.TButton",
             command=self.add_individual_visit,
         )
@@ -208,7 +208,7 @@ class SessionTab(ttk.Frame):
 
         ttk.Label(
             total_panel,
-            text="3-Dart-Aufnahme (0-180 z.B. 26)",
+            text="3-dart visit (0-180 e.g. 26)",
             style="CardMuted.TLabel",
         ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 3))
 
@@ -218,7 +218,7 @@ class SessionTab(ttk.Frame):
 
         self._add_total_button = ttk.Button(
             total_panel,
-            text="Hinzufügen",
+            text="Add",
             style="Primary.TButton",
             command=self.add_total_visit,
         )
@@ -243,7 +243,7 @@ class SessionTab(ttk.Frame):
 
         self._undo_button = ttk.Button(
             footer_row,
-            text="Letzte Aufnahme rückgängig",
+            text="Undo Last Visit",
             style="Danger.TButton",
             command=self.undo_last_visit,
         )
@@ -257,7 +257,7 @@ class SessionTab(ttk.Frame):
         bottom_frame.rowconfigure(0, weight=1)
 
         stats_box = ttk.LabelFrame(
-            bottom_frame, text="Laufende Session-Statistik", style="Card.TLabelframe", padding=8
+            bottom_frame, text="Live Session Stats", style="Card.TLabelframe", padding=8
         )
         stats_box.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         stats_box.columnconfigure(0, weight=1)
@@ -268,11 +268,11 @@ class SessionTab(ttk.Frame):
         for col in range(5):
             tiles_frame.columnconfigure(col, weight=1)
 
-        self._build_stat_tile(tiles_frame, 0, "Darts (Aufnahmen)", self._darts_visits_var)
-        self._build_stat_tile(tiles_frame, 1, "1-Dart-Average", self._average_1_var, emphasize=True)
-        self._build_stat_tile(tiles_frame, 2, "3-Dart-Average", self._average_3_var, emphasize=True)
-        self._build_stat_tile(tiles_frame, 3, "Höchste Aufnahme", self._highest_visit_var)
-        self._build_stat_tile(tiles_frame, 4, "Gesamtpunkte", self._total_score_var)
+        self._build_stat_tile(tiles_frame, 0, "Darts (Visits)", self._darts_visits_var)
+        self._build_stat_tile(tiles_frame, 1, "1-Dart Avg", self._average_1_var, emphasize=True)
+        self._build_stat_tile(tiles_frame, 2, "3-Dart Avg", self._average_3_var, emphasize=True)
+        self._build_stat_tile(tiles_frame, 3, "Highest Visit", self._highest_visit_var)
+        self._build_stat_tile(tiles_frame, 4, "Total Score", self._total_score_var)
 
         charts_frame = ttk.Frame(stats_box, style="Card.TFrame")
         charts_frame.grid(row=1, column=0, sticky="nsew")
@@ -288,7 +288,7 @@ class SessionTab(ttk.Frame):
 
         # Compact recorded visits list right beside the stats
         list_box = ttk.LabelFrame(
-            bottom_frame, text="Erfasste Aufnahmen", style="Card.TLabelframe", padding=6
+            bottom_frame, text="Recorded Visits", style="Card.TLabelframe", padding=6
         )
         list_box.grid(row=0, column=1, sticky="nsew")
         list_box.columnconfigure(0, weight=1)
@@ -302,9 +302,9 @@ class SessionTab(ttk.Frame):
             selectmode="browse",
         )
         self._visits_tree.heading("nr", text="#")
-        self._visits_tree.heading("notation", text="Eingabe")
+        self._visits_tree.heading("notation", text="Input")
         self._visits_tree.heading("darts", text="D")
-        self._visits_tree.heading("score", text="Pkt")
+        self._visits_tree.heading("score", text="Pts")
         self._visits_tree.column("nr", width=36, anchor="center", stretch=False)
         self._visits_tree.column("notation", width=130, anchor="center")
         self._visits_tree.column("darts", width=34, anchor="center", stretch=False)
@@ -347,7 +347,7 @@ class SessionTab(ttk.Frame):
     def _validate_session_metadata(self) -> tuple[str, str] | None:
         name = self._session_name_var.get().strip()
         if not name:
-            self._error_var.set("Bitte einen Session-Namen eingeben.")
+            self._error_var.set("Please enter a session name.")
             self._name_entry.focus_set()
             return None
 
@@ -377,8 +377,8 @@ class SessionTab(ttk.Frame):
         """Start a new active session."""
         if self._session is not None and self._dirty and self._session.visits:
             discard = messagebox.askyesno(
-                "Ungespeicherte Aufnahmen",
-                "Die aktuelle Session hat ungespeicherte Aufnahmen. Verwerfen und neue Session starten?",
+                "Unsaved Visits",
+                "The current session has unsaved visits. Discard and start a new session?",
                 parent=self,
             )
             if not discard:
@@ -402,25 +402,25 @@ class SessionTab(ttk.Frame):
         self._darts_input_var.set("")
         self._total_input_var.set("")
         self._set_entry_enabled(True)
-        self._start_button.configure(text="Neue Session starten")
+        self._start_button.configure(text="Start New Session")
         self._refresh_stats_and_table()
         date_de = format_date_de(iso_date)
         self._session_state_var.set(
-            f"Aktive Session ({session_type}): {name} ({date_de}, {now_time})"
+            f"Active Session ({session_type}): {name} ({date_de}, {now_time})"
         )
-        self._on_status(f"{session_type}-Session '{name}' gestartet.")
+        self._on_status(f"{session_type} session '{name}' started.")
         self._darts_entry.focus_set()
         return True
 
     def append_keypad_dart(self, token: str) -> bool:
         """Append a dart from the keypad; auto-submits once 3 darts are entered."""
         if self._session is None:
-            self._error_var.set("Bitte zuerst eine Session starten.")
+            self._error_var.set("Please start a session first.")
             return False
 
         existing = self._split_dart_tokens(self._darts_input_var.get())
         if len(existing) >= 3:
-            self._error_var.set("Maximal 3 Darts pro Aufnahme. Bitte hinzufügen oder löschen.")
+            self._error_var.set("Maximum 3 darts per visit. Please add or delete.")
             return False
 
         existing.append(token)
@@ -430,7 +430,7 @@ class SessionTab(ttk.Frame):
         if len(existing) == 3:
             return self.add_individual_visit()
 
-        self._on_status(f"Dart {len(existing)}/3 gewählt: {', '.join(existing)}")
+        self._on_status(f"Dart {len(existing)}/3 selected: {', '.join(existing)}")
         return True
 
     def backspace_keypad_dart(self) -> bool:
@@ -478,7 +478,7 @@ class SessionTab(ttk.Frame):
         focus_widget: ttk.Entry,
     ) -> bool:
         if self._session is None:
-            self._error_var.set("Bitte zuerst eine Session starten.")
+            self._error_var.set("Please start a session first.")
             return False
 
         try:
@@ -493,7 +493,7 @@ class SessionTab(ttk.Frame):
         clear_var.set("")
         self._refresh_stats_and_table()
         self._on_status(
-            f"Aufnahme ({visit.score} Punkte) hinzugefügt – 1-Dart-Avg: {self._average_1_var.get()} | 3-Dart-Avg: {self._average_3_var.get()}"
+            f"Visit ({visit.score} pts) added – 1-Dart Avg: {self._average_1_var.get()} | 3-Dart Avg: {self._average_3_var.get()}"
         )
         focus_widget.focus_set()
         return True
@@ -505,19 +505,19 @@ class SessionTab(ttk.Frame):
 
         removed = self._session.pop_visit()
         if removed is None:
-            self._error_var.set("Keine Aufnahmen zum Rückgängigmachen vorhanden.")
+            self._error_var.set("No visits to undo.")
             return False
 
         self._dirty = True
         self._error_var.set("")
         self._refresh_stats_and_table()
-        self._on_status(f"Letzte Aufnahme ({removed.notation} = {removed.score}) entfernt.")
+        self._on_status(f"Last visit ({removed.notation} = {removed.score}) removed.")
         return True
 
     def save_session(self) -> bool:
         """Persist the active session with date and save time."""
         if self._session is None:
-            self._error_var.set("Keine aktive Session zum Speichern vorhanden.")
+            self._error_var.set("No active session to save.")
             return False
 
         metadata = self._validate_session_metadata()
@@ -525,7 +525,7 @@ class SessionTab(ttk.Frame):
             return False
 
         if not self._session.visits:
-            self._error_var.set("Bitte mindestens eine Aufnahme eingeben, bevor gespeichert wird.")
+            self._error_var.set("Please enter at least one visit before saving.")
             return False
 
         name, iso_date = metadata
@@ -540,10 +540,10 @@ class SessionTab(ttk.Frame):
         self._error_var.set("")
         date_de = format_date_de(saved.session_date)
         self._session_state_var.set(
-            f"Gespeichert ({saved.session_type}): {saved.name} ({date_de}, {saved.session_time})"
+            f"Saved ({saved.session_type}): {saved.name} ({date_de}, {saved.session_time})"
         )
         self._on_status(
-            f"Session '{saved.name}' ({saved.session_type}, {date_de} {saved.session_time}) gespeichert."
+            f"Session '{saved.name}' ({saved.session_type}, {date_de} {saved.session_time}) saved."
         )
         self._on_session_saved()
         return True
